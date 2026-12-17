@@ -1,1115 +1,996 @@
-```html
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Schultor-Zähler Pro</title>
-  <!-- Tailwind CSS für modernes UI & Modal-Styling -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS für echten .xlsx Excel-Export (mit integriertem Fallback für Offline-Betrieb) -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-  <!-- Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+    <meta name="theme-color" content="#f3f4f6">
+    <meta name="color-scheme" content="light">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap" rel="stylesheet">
+    <title>Schultor-Zähler</title>
+    <style>
+        :root {
+            --bg: #f3f4f6;
+            --ink: #000106;
+            --mute: #6b7280;
+            --card: #fff;
+            --line: #e5e7eb
+        }
 
-  <style>
-    /* ==========================================================================
-       BASIS & VIEWPORT-SPERRE (KEIN SCROLLEN, MAXIMALE REAKTIONSSCHNELLIGKEIT)
-       ========================================================================== */
-    :root {
-      --gap-size: 12px;
-      --pad-size: 12px;
-    }
+        * {
+            box-sizing: border-box
+        }
+        
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-touch-callout: none;
-    }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100dvh;
-      height: 100vh; /* Fallback für ältere Browser */
-      overflow: hidden !important;
-      overscroll-behavior: none;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #090d16;
-      color: #f8fafc;
-      user-select: none;
-      -webkit-user-select: none;
-    }
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: "Bricolage Grotesque";
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent
+        }
 
-    /* Haupt-Grid: 4 große gleichmäßige Klassenreihen + 1 kompaktere Aktionsreihe */
-    .app-grid {
-      display: grid;
-      grid-template-rows: repeat(4, 1fr) minmax(66px, 0.44fr);
-      gap: var(--gap-size);
-      padding: calc(var(--pad-size) + env(safe-area-inset-top, 0px))
-               calc(var(--pad-size) + env(safe-area-inset-right, 0px))
-               calc(var(--pad-size) + env(safe-area-inset-bottom, 0px))
-               calc(var(--pad-size) + env(safe-area-inset-left, 0px));
-      width: 100%;
-      height: 100dvh;
-      max-height: 100dvh;
-    }
+        button {
+            font: inherit;
+            color: inherit;
+            -webkit-appearance: none;
+            appearance: none
+        }
 
-    /* Untere Reihe für Protokoll-Buttons mit exakt demselben Abstand */
-    .bottom-actions-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: var(--gap-size);
-      width: 100%;
-      height: 100%;
-    }
+        #app {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))
+        }
 
-    /* ==========================================================================
-       KLASSEN-BUTTONS & GESTEN-ANIMATIONEN
-       ========================================================================== */
-    .counter-btn {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      height: 100%;
-      padding: 0 clamp(22px, 5vw, 48px);
-      border-radius: 22px;
-      border: 2px solid rgba(255, 255, 255, 0.16);
-      cursor: pointer;
-      overflow: hidden;
-      touch-action: none; /* Verhindert Browser-Gesten für sofortiges Pointer-Tracking */
-      transition: transform 0.08s cubic-bezier(0.2, 0.8, 0.2, 1),
-                  box-shadow 0.12s ease,
-                  border-color 0.15s ease,
-                  filter 0.1s ease;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    }
+        .cls {
+            flex: 1 1 0;
+            min-height: 0;
+            position: relative;
+            border: 0;
+            border-radius: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 7vw;
+            touch-action: none;
+            overflow: hidden;
+            cursor: pointer;
+            background: var(--c);
+            color: var(--ink);
+            transition: transform .16s ease-out, filter .16s ease-out;
+            will-change: transform
+        }
 
-    /* Individuelle, kontraststarke Farbschemata pro Klassenstufe */
-    .btn-12 {
-      background: linear-gradient(135deg, #2563eb 0%, #3730a3 100%);
-    }
-    .btn-11 {
-      background: linear-gradient(135deg, #059669 0%, #0f766e 100%);
-    }
-    .btn-9-10 {
-      background: linear-gradient(135deg, #ea580c 0%, #b45309 100%);
-    }
-    .btn-5-8 {
-      background: linear-gradient(135deg, #9333ea 0%, #be185d 100%);
-    }
+        .cls.down {
+            transform: scale(.978);
+            filter: brightness(.94);
+            transition: none
+        }
 
-    /* Aktives Drücken */
-    .counter-btn.is-pressing {
-      transform: scale(0.985);
-      filter: brightness(1.08);
-    }
+        .cls.armed {
+            filter: brightness(.88);
+            transition: none
+        }
 
-    /* Kurzer Flash bei erfolgreicher Zählung */
-    @keyframes countFlash {
-      0% {
-        box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.75), inset 0 0 35px rgba(255, 255, 255, 0.45);
-        transform: scale(0.975);
-      }
-      100% {
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-        transform: scale(1);
-      }
-    }
+        .lbl {
+            font-size: min(16vw, 9vh);
+            font-weight: 700;
+            letter-spacing: -.02em
+        }
 
-    .counter-btn.flash-count {
-      animation: countFlash 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+        .cnt {
+            font-size: min(25vw, 13.5vh);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+            transform-origin: right center
+        }
 
-    /* Flash bei erfolgreichem Rückgängigmachen */
-    @keyframes undoFlash {
-      0% {
-        box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.9), inset 0 0 40px rgba(239, 68, 68, 0.6);
-      }
-      100% {
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-      }
-    }
+        .hint {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 1.3vh;
+            text-align: center;
+            font-size: 1.9vh;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity .12s;
+            pointer-events: none
+        }
 
-    .counter-btn.flash-undo {
-      animation: undoFlash 0.35s ease-out;
-    }
+        .armed .hint {
+            opacity: .75
+        }
 
-    /* Fortschrittsbalken am unteren Rand für den 500ms Long-Press */
-    .hold-progress {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      height: 6px;
-      width: 0%;
-      background: rgba(255, 255, 255, 0.9);
-      border-radius: 0 4px 4px 0;
-      pointer-events: none;
-      transition: width 0s linear;
-    }
+        .armed.go .hint {
+            opacity: 1
+        }
 
-    .counter-btn.is-holding .hold-progress {
-      width: 100%;
-      transition: width 500ms linear;
-    }
+        .bar {
+            flex: .55 1 0;
+            min-height: 0;
+            display: flex;
+            gap: 10px
+        }
 
-    /* Zustand nach >= 500ms: Bereit für Swipe nach links */
-    .counter-btn.undo-ready {
-      border-color: #fca5a5;
-      box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.65),
-                  0 12px 28px rgba(0, 0, 0, 0.6);
-    }
+        .bar button {
+            flex: 1;
+            min-width: 0;
+            border: 0;
+            border-radius: 26px;
+            background: var(--card);
+            font-weight: 700;
+            font-size: 2.4vh;
+            line-height: 1.15;
+            text-align: center;
+            padding: 0 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .5vh;
+            transition: transform .12s ease-out, filter .12s;
+            touch-action: manipulation;
+            cursor: pointer
+        }
 
-    .counter-btn.undo-ready .hold-progress {
-      background: #f87171;
-      height: 8px;
-    }
+        .bar button:active {
+            transform: scale(.97);
+            filter: brightness(.95);
+            transition: none
+        }
 
-    /* Dezenter Hinweis im Button, sobald Undo-Modus aktiv ist */
-    .undo-hint-pill {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(0.9);
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(248, 113, 113, 0.7);
-      color: #fecaca;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: clamp(0.75rem, 2.2vw, 0.95rem);
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.14s ease, transform 0.14s ease;
-      white-space: nowrap;
-      z-index: 10;
-    }
+        .bar #saveBtn {
+            background: var(--ink);
+            color: #fff
+        }
 
-    .counter-btn.undo-ready .undo-hint-pill {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
-    }
+        .bar small {
+            font-size: 1.8vh;
+            font-weight: 600;
+            color: var(--mute)
+        }
 
-    /* Typografie innerhalb der Klassen-Buttons */
-    .class-label-group {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      pointer-events: none;
-      z-index: 2;
-    }
+        .bar #saveBtn small {
+            color: rgba(255, 255, 255, .65)
+        }
 
-    .class-sub {
-      font-size: clamp(0.7rem, 1.6vh, 0.85rem);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: rgba(255, 255, 255, 0.75);
-      margin-bottom: 2px;
-    }
+        #toast {
+            position: fixed;
+            left: 50%;
+            top: max(14px, env(safe-area-inset-top));
+            transform: translateX(-50%);
+            max-width: 92vw;
+            background: var(--ink);
+            color: #fff;
+            border-radius: 14px;
+            padding: 10px 16px;
+            font-size: 2vh;
+            font-weight: 600;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 30;
+            transition: opacity .18s
+        }
 
-    .class-title {
-      font-size: clamp(2.2rem, 6.8vh, 4.4rem);
-      font-weight: 900;
-      line-height: 1;
-      letter-spacing: -0.03em;
-      color: #ffffff;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-    }
+        #toast.show {
+            opacity: 1
+        }
 
-    .count-badge {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-width: clamp(72px, 14vw, 130px);
-      padding: clamp(6px, 1.2vh, 12px) clamp(14px, 2.5vw, 24px);
-      border-radius: 16px;
-      background: rgba(0, 0, 0, 0.26);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      font-size: clamp(2rem, 6.2vh, 4rem);
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      line-height: 1;
-      color: #ffffff;
-      pointer-events: none;
-      z-index: 2;
-      transition: transform 0.12s ease;
-    }
+        #warn {
+            position: fixed;
+            right: 14px;
+            top: max(8px, env(safe-area-inset-top));
+            background: #dc2626;
+            color: #fff;
+            border-radius: 10px;
+            padding: 3px 9px;
+            font-size: 1.7vh;
+            font-weight: 700;
+            display: none;
+            z-index: 31
+        }
 
-    .counter-btn.flash-count .count-badge {
-      transform: scale(1.1);
-    }
+        #ov {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left))
+        }
 
-    /* Untere Aktionsbuttons */
-    .action-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      width: 100%;
-      height: 100%;
-      border-radius: 18px;
-      font-size: clamp(0.95rem, 2.3vw, 1.25rem);
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      cursor: pointer;
-      touch-action: manipulation;
-      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
-      box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.4);
-    }
+        #ov.open {
+            display: flex
+        }
 
-    .action-btn:active {
-      transform: scale(0.97);
-    }
+        .ovh {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px
+        }
 
-    .btn-open-log {
-      background: #1e293b;
-      color: #f1f5f9;
-      border: 2px solid #334155;
-    }
-    .btn-open-log:hover {
-      background: #273549;
-      border-color: #475569;
-    }
+        .ovh h2 {
+            margin: 0;
+            font-size: 2.8vh
+        }
 
-    .btn-save-excel {
-      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-      color: #ffffff;
-      border: 2px solid rgba(255, 255, 255, 0.22);
-    }
-    .btn-save-excel:hover {
-      filter: brightness(1.07);
-    }
+        .x {
+            border: 0;
+            background: var(--card);
+            border-radius: 14px;
+            padding: 1.3vh 4vw;
+            font-weight: 700;
+            font-size: 2.2vh;
+            cursor: pointer
+        }
 
-    /* Toast-Benachrichtigung */
-    #toast-container {
-      position: fixed;
-      top: calc(16px + env(safe-area-inset-top, 0px));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 100;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      width: min(92vw, 440px);
-    }
+        .sum {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px
+        }
 
-    .toast-msg {
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #fff;
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(8px);
-      animation: toastIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
-      text-align: center;
-    }
+        .sum span {
+            border-radius: 12px;
+            padding: .8vh 2.8vw;
+            font-weight: 700;
+            font-size: 2.1vh;
+            background: var(--card)
+        }
 
-    @keyframes toastIn {
-      from { opacity: 0; transform: translateY(-10px) scale(0.95); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-  </style>
+        #list {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            border-radius: 18px;
+            background: var(--card);
+            -webkit-overflow-scrolling: touch
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 3.6em 5.6em 4.2em 1fr;
+            align-items: center;
+            gap: 6px;
+            padding: 1.3vh 3.5vw;
+            border-bottom: 1px solid var(--line);
+            font-size: 2.1vh;
+            font-variant-numeric: tabular-nums
+        }
+
+        .row .nr {
+            color: var(--mute)
+        }
+
+        .row .chip {
+            justify-self: start;
+            padding: .2vh 2.4vw;
+            border-radius: 9px;
+            font-weight: 700
+        }
+
+        .row .stt {
+            font-size: 1.8vh;
+            color: var(--mute)
+        }
+
+        .row.undone .tm,
+        .row.undone .chip {
+            text-decoration: line-through;
+            opacity: .55
+        }
+
+        .row.undone .stt {
+            color: #dc2626;
+            font-weight: 600
+        }
+
+        .empty {
+            padding: 4vh;
+            text-align: center;
+            color: var(--mute);
+            font-size: 2.2vh
+        }
+
+        .ovf {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px
+        }
+
+        .ovf button {
+            flex: 1;
+            border: 0;
+            border-radius: 18px;
+            padding: 2vh 2vw;
+            font-weight: 700;
+            font-size: 2.2vh;
+            background: var(--card);
+            cursor: pointer
+        }
+
+        .ovf #ovSave {
+            background: var(--ink);
+            color: #fff
+        }
+
+        .ovf #ovClear.confirm {
+            background: #dc2626;
+            color: #fff
+        }
+    </style>
 </head>
+
 <body>
-
-  <!-- Toast-Container für dezente Statusmeldungen (Undo, Export, Reset) -->
-  <div id="toast-container" aria-live="polite"></div>
-
-  <!-- Haupt-Vollbild-Oberfläche (nicht scrollbar) -->
-  <main class="app-grid" role="application" aria-label="Schultor Schülerzähler">
-    
-    <!-- Reihe 1: Klasse 12 -->
-    <button type="button" class="counter-btn btn-12" data-grade="12" aria-label="Klasse 12 zählen">
-      <div class="class-label-group">
-        <span class="class-sub">Klassenstufe</span>
-        <span class="class-title">12</span>
-      </div>
-      <div class="undo-hint-pill">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-        <span>Nach links wischen = Undo</span>
-      </div>
-      <div class="count-badge" id="count-12">0</div>
-      <div class="hold-progress"></div>
-    </button>
-
-    <!-- Reihe 2: Klasse 11 -->
-    <button type="button" class="counter-btn btn-11" data-grade="11" aria-label="Klasse 11 zählen">
-      <div class="class-label-group">
-        <span class="class-sub">Klassenstufe</span>
-        <span class="class-title">11</span>
-      </div>
-      <div class="undo-hint-pill">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-        <span>Nach links wischen = Undo</span>
-      </div>
-      <div class="count-badge" id="count-11">0</div>
-      <div class="hold-progress"></div>
-    </button>
-
-    <!-- Reihe 3: Klassen 9-10 -->
-    <button type="button" class="counter-btn btn-9-10" data-grade="9-10" aria-label="Klassen 9 bis 10 zählen">
-      <div class="class-label-group">
-        <span class="class-sub">Klassenstufen</span>
-        <span class="class-title">9-10</span>
-      </div>
-      <div class="undo-hint-pill">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-        <span>Nach links wischen = Undo</span>
-      </div>
-      <div class="count-badge" id="count-9-10">0</div>
-      <div class="hold-progress"></div>
-    </button>
-
-    <!-- Reihe 4: Klassen 5-8 -->
-    <button type="button" class="counter-btn btn-5-8" data-grade="5-8" aria-label="Klassen 5 bis 8 zählen">
-      <div class="class-label-group">
-        <span class="class-sub">Klassenstufen</span>
-        <span class="class-title">5-8</span>
-      </div>
-      <div class="undo-hint-pill">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-        <span>Nach links wischen = Undo</span>
-      </div>
-      <div class="count-badge" id="count-5-8">0</div>
-      <div class="hold-progress"></div>
-    </button>
-
-    <!-- Reihe 5: Protokoll öffnen & Protokoll speichern -->
-    <div class="bottom-actions-grid">
-      <button type="button" id="btn-open-log" class="action-btn btn-open-log">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="16" y1="13" x2="8" y2="13"/>
-          <line x1="16" y1="17" x2="8" y2="17"/>
-          <polyline points="10 9 9 9 8 9"/>
-        </svg>
-        <span>Protokoll öffnen</span>
-      </button>
-
-      <button type="button" id="btn-save-excel" class="action-btn btn-save-excel">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        <span>Protokoll speichern</span>
-      </button>
+    <div id="app">
+        <div class="bar" id="bar">
+            <button id="openBtn" type="button"><span>Protokoll öffnen</span><small id="totalSmall">Σ 0</small></button>
+            <button id="saveBtn" type="button"><span>Protokoll speichern</span><small>Excel</small></button>
+        </div>
     </div>
-  </main>
 
-  <!-- ==========================================================================
-       MODAL: PROTOKOLL ANZEIGEN & VERWALTEN (HIER IST SCROLLEN ERLAUBT)
-       ========================================================================== -->
-  <div id="log-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-4xl h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
-      
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-800 bg-slate-900/95 shrink-0">
-        <div>
-          <h2 id="modal-title" class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Zählprotokoll & Übersicht</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Tipp: Button 0,5s halten & nach links wischen, um den letzten Eintrag rückgängig zu machen.</p>
+    <div id="ov" aria-hidden="true">
+        <div class="ovh">
+            <h2>Protokoll</h2><button class="x" id="closeBtn" type="button">Schließen</button>
         </div>
-        <button type="button" id="btn-close-modal" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer" aria-label="Protokoll schließen">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Zusammenfassung Karten -->
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 p-4 bg-slate-950/60 border-b border-slate-800 shrink-0">
-        <div class="col-span-2 sm:col-span-1 bg-slate-800/90 border border-slate-700 rounded-xl p-3 flex flex-col justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Gesamt (Aktiv)</span>
-          <span id="summary-total" class="text-2xl font-black text-white tabular-nums mt-1">0</span>
+        <div class="sum" id="sum"></div>
+        <div id="list"></div>
+        <div class="ovf">
+            <button id="ovSave" type="button">Excel speichern</button>
+            <button id="ovClear" type="button">Alles löschen</button>
         </div>
-        <div class="bg-blue-950/50 border border-blue-800/60 rounded-xl p-3 flex flex-col justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Klasse 12</span>
-          <span id="summary-12" class="text-xl font-extrabold text-white tabular-nums mt-1">0</span>
-        </div>
-        <div class="bg-emerald-950/50 border border-emerald-800/60 rounded-xl p-3 flex flex-col justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Klasse 11</span>
-          <span id="summary-11" class="text-xl font-extrabold text-white tabular-nums mt-1">0</span>
-        </div>
-        <div class="bg-orange-950/50 border border-orange-800/60 rounded-xl p-3 flex flex-col justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-orange-300">Klasse 9-10</span>
-          <span id="summary-9-10" class="text-xl font-extrabold text-white tabular-nums mt-1">0</span>
-        </div>
-        <div class="bg-purple-950/50 border border-purple-800/60 rounded-xl p-3 flex flex-col justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-purple-300">Klasse 5-8</span>
-          <span id="summary-5-8" class="text-xl font-extrabold text-white tabular-nums mt-1">0</span>
-        </div>
-      </div>
-
-      <!-- Scrollbarer Tabellenbereich -->
-      <div class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 select-text">
-        <div id="empty-log-state" class="hidden h-full flex flex-col items-center justify-center text-center py-12 text-slate-400">
-          <svg class="w-12 h-12 mb-3 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <p class="font-semibold text-slate-300">Noch keine Einträge vorhanden</p>
-          <p class="text-xs mt-1 max-w-xs">Tippe auf einen der Klassen-Buttons auf dem Hauptbildschirm, um Schüler zu erfassen.</p>
-        </div>
-
-        <table id="log-table" class="w-full text-left border-collapse">
-          <thead>
-            <tr class="border-b border-slate-700 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              <th class="py-2.5 px-3">#</th>
-              <th class="py-2.5 px-3">Zeitpunkt</th>
-              <th class="py-2.5 px-3">Klassenstufe</th>
-              <th class="py-2.5 px-3">Status</th>
-            </tr>
-          </thead>
-          <tbody id="log-table-body" class="divide-y divide-slate-800/80 text-sm">
-            <!-- Dynamisch befüllt -->
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Modal Footer mit Export & Geschütztem Reset -->
-      <div class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-slate-800 bg-slate-900 shrink-0">
-        <!-- Zweistufiger Reset-Button ohne browser-blockierendes confirm() -->
-        <div class="flex items-center gap-2">
-          <button type="button" id="btn-reset-step1" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-800/70 transition cursor-pointer">
-            Alle Daten zurücksetzen
-          </button>
-          <div id="reset-confirm-box" class="hidden flex items-center gap-2">
-            <button type="button" id="btn-reset-confirm" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow-lg transition cursor-pointer">
-              Wirklich alles löschen?
-            </button>
-            <button type="button" id="btn-reset-cancel" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">
-              Abbrechen
-            </button>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2.5 ml-auto">
-          <button type="button" id="btn-modal-export" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer">
-            Excel (.xlsx) speichern
-          </button>
-          <button type="button" id="btn-modal-done" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-700 hover:bg-slate-600 text-white transition cursor-pointer">
-            Schließen
-          </button>
-        </div>
-      </div>
     </div>
-  </div>
+    <div id="toast"></div>
+    <div id="warn">Speichern fehlgeschlagen!</div>
+    <label id="hl" aria-hidden="true" style="position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none"><input type="checkbox" switch tabindex="-1"></label>
 
-  <script>
-    /**
-     * ============================================================================
-     * SCHULTOR-ZÄHLER PRO — ARCHITEKTUR & DATENMODELL
-     * ============================================================================
-     * - Speichert alle Ereignisse lückenlos im localStorage.
-     * - Unterscheidet zwischen schnellem Tap (< 500ms -> Zählen) und
-     *   Long-Press (>= 500ms) + Swipe nach links (> 40px) -> Letzten Eintrag
-     *   genau dieser Klassenstufe als "rückgängig gemacht worden" markieren.
-     */
+    <script>
+        (() => {
+            'use strict';
 
-    (function () {
-      'use strict';
+            const CLASSES = [{
+                    id: '12',
+                    c: '#FFA056'
+                },
+                {
+                    id: '11',
+                    c: '#4AD968'
+                },
+                {
+                    id: '9-10',
+                    c: '#A7AAFF'
+                },
+                {
+                    id: '5-8',
+                    c: '#EA8DFF'
+                }
+            ];
+            const IDS = CLASSES.map(c => c.id);
+            const COLOR = Object.fromEntries(CLASSES.map(c => [c.id, c.c]));
+            const KEY = 'schultor_zaehler_v1',
+                BAK = KEY + '_bak'; // gleicher Speicher wie Version 1
+            const HOLD_MS = 500;
 
-      // Konstanten für Speicherung und Gestenerkennung
-      const STORAGE_KEY = 'schultor_zaehler_protokoll_v1';
-      const GRADES = ['12', '11', '9-10', '5-8'];
-      const HOLD_DURATION_MS = 500;     // 0,5 Sekunden gedrückt halten
-      const SWIPE_LEFT_THRESHOLD = 40;  // Mindestens 40px nach links wischen
+            /* ---------- Zustand ---------- */
+            let st = {
+                v: 1,
+                seq: 0,
+                entries: []
+            }; // entries: {i, t(ms), c, u(ms, 0 = gültig)}
+            const counts = {};
+            IDS.forEach(id => counts[id] = 0);
+            const countEl = {};
 
-      // In-Memory-Fallback, falls localStorage im privaten Modus blockiert ist
-      let memoryFallbackData = null;
-
-      // Anwendungszustand
-      let entries = []; // Array von { id, grade, timestampISO, displayDate, displayTime, status, undoneAt }
-
-      // DOM-Referenzen
-      const countElements = {
-        '12': document.getElementById('count-12'),
-        '11': document.getElementById('count-11'),
-        '9-10': document.getElementById('count-9-10'),
-        '5-8': document.getElementById('count-5-8')
-      };
-
-      const toastContainer = document.getElementById('toast-container');
-      const logModal = document.getElementById('log-modal');
-      const logTableBody = document.getElementById('log-table-body');
-      const emptyLogState = document.getElementById('empty-log-state');
-      const logTable = document.getElementById('log-table');
-
-      /**
-       * Formatiert ein Date-Objekt präzise auf Deutsch inkl. Sekunden & Millisekunden
-       */
-      function formatTimestampParts(dateObj) {
-        const pad2 = (n) => String(n).padStart(2, '0');
-        const pad3 = (n) => String(n).padStart(3, '0');
-
-        const day = pad2(dateObj.getDate());
-        const month = pad2(dateObj.getMonth() + 1);
-        const year = dateObj.getFullYear();
-
-        const hours = pad2(dateObj.getHours());
-        const minutes = pad2(dateObj.getMinutes());
-        const seconds = pad2(dateObj.getSeconds());
-        const ms = pad3(dateObj.getMilliseconds());
-
-        return {
-          iso: dateObj.toISOString(),
-          dateStr: `${day}.${month}.${year}`,
-          timeStr: `${hours}:${minutes}:${seconds}.${ms}`,
-          fullStr: `${day}.${month}.${year}, ${hours}:${minutes}:${seconds}.${ms}`
-        };
-      }
-
-      /**
-       * Lädt gespeicherte Einträge fehlerfrei aus localStorage
-       */
-      function loadState() {
-        try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              entries = parsed;
-              return;
+            function recount() {
+                IDS.forEach(id => counts[id] = 0);
+                for (const e of st.entries)
+                    if (!e.u) counts[e.c]++;
             }
-          }
-        } catch (err) {
-          console.warn('localStorage Lese-Fallback aktiv:', err);
-          if (Array.isArray(memoryFallbackData)) {
-            entries = memoryFallbackData;
-          }
-        }
-      }
 
-      /**
-       * Speichert den aktuellen Zustand sofort nach jeder Interaktion
-       */
-      function saveState() {
-        memoryFallbackData = entries;
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-        } catch (err) {
-          console.error('Speichern in localStorage fehlgeschlagen:', err);
-          showToast('Hinweis: Lokaler Speicher voll oder eingeschränkt.', 'warn');
-        }
-      }
-
-      /**
-       * Berechnet die aktuellen aktiven Zählerstände pro Klassenstufe
-       */
-      function getActiveCounts() {
-        const counts = { '12': 0, '11': 0, '9-10': 0, '5-8': 0 };
-        for (let i = 0; i < entries.length; i++) {
-          const item = entries[i];
-          if (item.status === 'active' && Object.prototype.hasOwnProperty.call(counts, item.grade)) {
-            counts[item.grade]++;
-          }
-        }
-        return counts;
-      }
-
-      /**
-       * Aktualisiert alle Zähleranzeigen auf den Buttons
-       */
-      function renderCounts() {
-        const counts = getActiveCounts();
-        GRADES.forEach((grade) => {
-          if (countElements[grade]) {
-            countElements[grade].textContent = counts[grade];
-          }
-        });
-      }
-
-      /**
-       * Kurzes haptisches Feedback auf unterstützten Mobilgeräten
-       */
-      function triggerHaptic(pattern) {
-        try {
-          if (navigator && typeof navigator.vibrate === 'function') {
-            navigator.vibrate(pattern);
-          }
-        } catch (_) {
-          // Ignorieren, falls nicht unterstützt
-        }
-      }
-
-      /**
-       * Zeigt eine unaufdringliche Toast-Nachricht am oberen Bildschirmrand
-       */
-      function showToast(message, type = 'info') {
-        const el = document.createElement('div');
-        el.className = 'toast-msg';
-        if (type === 'undo') {
-          el.style.borderColor = 'rgba(248, 113, 113, 0.8)';
-          el.style.color = '#fecaca';
-        } else if (type === 'success') {
-          el.style.borderColor = 'rgba(52, 211, 153, 0.8)';
-          el.style.color = '#a7f3d0';
-        }
-        el.textContent = message;
-        toastContainer.appendChild(el);
-
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transform = 'translateY(-6px)';
-          el.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-          setTimeout(() => el.remove(), 220);
-        }, 2200);
-      }
-
-      /**
-       * Registriert einen neuen Schüler-Durchgang für die gewählte Klassenstufe
-       */
-      function recordCount(grade, btnElement) {
-        const now = new Date();
-        const formatted = formatTimestampParts(now);
-
-        const entry = {
-          id: `${now.getTime()}-${Math.random().toString(36).substring(2, 7)}`,
-          grade: grade,
-          timestampISO: formatted.iso,
-          displayDate: formatted.dateStr,
-          displayTime: formatted.timeStr,
-          fullTimestamp: formatted.fullStr,
-          status: 'active', // 'active' oder 'undone'
-          undoneAt: null
-        };
-
-        entries.push(entry);
-        saveState();
-        renderCounts();
-        triggerHaptic(15);
-
-        // Visueller Flash auf dem Button
-        if (btnElement) {
-          btnElement.classList.remove('flash-count');
-          void btnElement.offsetWidth; // Reflow erzwingen für sofortiges Neustarten der Animation
-          btnElement.classList.add('flash-count');
-        }
-      }
-
-      /**
-       * Macht den letzten aktiven Eintrag für genau diese Klassenstufe rückgängig
-       */
-      function undoLastForGrade(grade, btnElement) {
-        // Rückwärts suchen nach dem jüngsten Eintrag dieser Klasse mit status === 'active'
-        let targetIndex = -1;
-        for (let i = entries.length - 1; i >= 0; i--) {
-          if (entries[i].grade === grade && entries[i].status === 'active') {
-            targetIndex = i;
-            break;
-          }
-        }
-
-        if (targetIndex === -1) {
-          triggerHaptic([20, 40, 20]);
-          showToast(`Kein aktiver Eintrag für Klasse ${grade} vorhanden.`, 'warn');
-          return;
-        }
-
-        const nowFormatted = formatTimestampParts(new Date());
-        entries[targetIndex].status = 'undone';
-        entries[targetIndex].undoneAt = nowFormatted.fullStr;
-
-        saveState();
-        renderCounts();
-        triggerHaptic([35, 30, 35]);
-
-        if (btnElement) {
-          btnElement.classList.remove('flash-undo');
-          void btnElement.offsetWidth;
-          btnElement.classList.add('flash-undo');
-        }
-
-        showToast(`Letzter Eintrag für ${grade} rückgängig gemacht`, 'undo');
-      }
-
-      /**
-       * ==========================================================================
-       * POINTER-GESTENSTEUERUNG FÜR KLASSEN-BUTTONS
-       * - Tap (< 500ms ohne Swipe): Zählt sofort beim Loslassen
-       * - Hold (>= 500ms) + Swipe nach links (> 40px): Macht letzten Eintrag rückgängig
-       * - Hold (>= 500ms) ohne Swipe nach links: Bricht sicher ab (kein versehentliches Zählen)
-       * ==========================================================================
-       */
-      function setupCounterButtons() {
-        const buttons = document.querySelectorAll('.counter-btn');
-
-        buttons.forEach((btn) => {
-          const grade = btn.getAttribute('data-grade');
-          let activePointerId = null;
-          let startX = 0;
-          let startY = 0;
-          let holdTimer = null;
-          let isUndoReady = false;
-          let gestureCompleted = false;
-
-          function resetGestureVisuals() {
-            if (holdTimer) {
-              clearTimeout(holdTimer);
-              holdTimer = null;
+            function load() {
+                for (const k of [KEY, BAK]) {
+                    let raw = null;
+                    try {
+                        raw = localStorage.getItem(k);
+                    } catch (e) {}
+                    if (!raw) continue;
+                    try {
+                        const d = JSON.parse(raw);
+                        if (d && Array.isArray(d.entries)) {
+                            const ents = d.entries.filter(e => e && typeof e.t === 'number' && IDS.includes(e.c))
+                                .map(e => ({
+                                    i: e.i | 0,
+                                    t: e.t,
+                                    c: e.c,
+                                    u: +e.u || 0
+                                }));
+                            let seq = d.seq | 0;
+                            for (const e of ents)
+                                if (e.i > seq) seq = e.i;
+                            st = {
+                                v: 1,
+                                seq,
+                                entries: ents
+                            };
+                            return;
+                        }
+                    } catch (e) {
+                        try {
+                            localStorage.setItem(KEY + '_corrupt_' + Date.now(), raw);
+                        } catch (_) {}
+                    }
+                }
             }
-            btn.classList.remove('is-pressing', 'is-holding', 'undo-ready');
-            btn.style.transform = '';
-          }
 
-          btn.addEventListener('pointerdown', (e) => {
-            // Nur primären Finger / linke Maustaste verarbeiten
-            if (e.button !== 0 && e.pointerType === 'mouse') return;
-            if (activePointerId !== null) return;
+            let bakTimer = 0,
+                lastStr = '';
 
-            activePointerId = e.pointerId;
-            startX = e.clientX;
-            startY = e.clientY;
-            isUndoReady = false;
-            gestureCompleted = false;
+            function save() {
+                try {
+                    lastStr = JSON.stringify(st);
+                    localStorage.setItem(KEY, lastStr);
+                    warn(false);
+                } catch (e) {
+                    warn(true);
+                    return;
+                }
+                clearTimeout(bakTimer);
+                bakTimer = setTimeout(() => {
+                    try {
+                        localStorage.setItem(BAK, lastStr);
+                    } catch (e) {}
+                }, 1500);
+            }
 
+            function flush() {
+                clearTimeout(bakTimer);
+                save();
+                try {
+                    localStorage.setItem(BAK, lastStr);
+                } catch (e) {}
+            }
+
+            function warn(on) {
+                document.getElementById('warn').style.display = on ? 'block' : 'none';
+            }
+
+            /* ---------- Hilfen ---------- */
+            const p2 = n => String(n).padStart(2, '0');
+            const fmtTime = t => {
+                const d = new Date(t);
+                return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+            };
+            const fmtDate = t => {
+                const d = new Date(t);
+                return p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear();
+            };
+            const total = () => IDS.reduce((s, id) => s + counts[id], 0);
+            const chrono = () => st.entries.slice().sort((a, b) => a.t - b.t || a.i - b.i);
+
+            /* Haptik: Android per Vibration, iPhone über den Schalter-Trick (best effort) */
+            const hl = document.getElementById('hl');
+            const PAT = {
+                tap: 9,
+                arm: 24,
+                tick: 12,
+                undo: [16, 45, 16],
+                none: [30]
+            };
+
+            function hap(kind) {
+                try {
+                    if (navigator.vibrate) {
+                        navigator.vibrate(PAT[kind]);
+                        return;
+                    }
+                    hl.click();
+                    if (kind === 'undo') setTimeout(() => hl.click(), 75);
+                } catch (e) {}
+            }
+
+            let toastT = 0;
+
+            function toast(msg) {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.classList.add('show');
+                clearTimeout(toastT);
+                toastT = setTimeout(() => el.classList.remove('show'), 2200);
+            }
+
+            function renderCount(id) {
+                countEl[id].textContent = counts[id];
+                document.getElementById('totalSmall').textContent = 'Σ ' + total();
+            }
+
+            /* ---------- Einträge ---------- */
+            function addEntry(cls, ts) {
+                const e = {
+                    i: ++st.seq,
+                    t: ts,
+                    c: cls,
+                    u: 0
+                };
+                st.entries.push(e);
+                counts[cls]++;
+                return e;
+            }
+
+            function removeEntry(e) {
+                const idx = st.entries.lastIndexOf(e);
+                if (idx >= 0) {
+                    st.entries.splice(idx, 1);
+                    counts[e.c]--;
+                }
+            }
+
+            function undoLast(cls) {
+                let best = null;
+                for (const e of st.entries) {
+                    if (e.c !== cls || e.u) continue;
+                    if (!best || e.t > best.t || (e.t === best.t && e.i > best.i)) best = e;
+                }
+                if (!best) return null;
+                best.u = Date.now();
+                counts[cls]--;
+                return best;
+            }
+
+            /* ---------- Buttons ---------- */
+            const app = document.getElementById('app');
+            const bar = document.getElementById('bar');
+            const ptrs = new Map();
+
+            CLASSES.forEach(c => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'cls';
+                b.style.setProperty('--c', c.c);
+                b.setAttribute('aria-label', 'Klasse ' + c.id);
+                b.innerHTML = '<span class="lbl"></span><span class="cnt">0</span><span class="hint"></span>';
+                b.querySelector('.lbl').textContent = c.id;
+                const hint = b.querySelector('.hint');
+                countEl[c.id] = b.querySelector('.cnt');
+                app.insertBefore(b, bar);
+
+                const thrOf = () => Math.min(90, b.clientWidth * .25);
+
+                b.addEventListener('pointerdown', ev => {
+                    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+                    ev.preventDefault();
+                    try {
+                        b.setPointerCapture(ev.pointerId);
+                    } catch (e) {}
+                    const entry = addEntry(c.id, Date.now());
+                    b.classList.add('down');
+                    renderCount(c.id);
+                    countEl[c.id].animate([{
+                        transform: 'scale(1.1)'
+                    }, {
+                        transform: 'scale(1)'
+                    }], {
+                        duration: 110,
+                        easing: 'ease-out'
+                    });
+                    hap('tap');
+                    const p = {
+                        b,
+                        hint,
+                        cls: c.id,
+                        entry,
+                        x0: ev.clientX,
+                        dx: 0,
+                        armed: false,
+                        crossed: false,
+                        done: false,
+                        timer: 0
+                    };
+                    p.timer = setTimeout(() => arm(p), HOLD_MS);
+                    ptrs.set(ev.pointerId, p);
+                    save();
+                    wake();
+                });
+
+                b.addEventListener('pointermove', ev => {
+                    const p = ptrs.get(ev.pointerId);
+                    if (!p || !p.armed) return;
+                    p.dx = Math.min(0, ev.clientX - p.x0);
+                    b.style.transform = 'translateX(' + p.dx + 'px) scale(.978)';
+                    const crossed = p.dx < -thrOf();
+                    if (crossed !== p.crossed) {
+                        p.crossed = crossed;
+                        b.classList.toggle('go', crossed);
+                        hint.textContent = crossed ? 'Loslassen: letzten Eintrag ungültig' : '← Wischen: letzten Eintrag ungültig';
+                        hap('tick');
+                    }
+                });
+
+                const end = (ev, cancelled) => {
+                    const p = ptrs.get(ev.pointerId);
+                    if (!p) return;
+                    ptrs.delete(ev.pointerId);
+                    p.done = true;
+                    clearTimeout(p.timer);
+                    b.classList.remove('down', 'armed', 'go');
+                    if (p.armed) {
+                        // Hold: der Tipp ist bereits zurückgenommen. Nur ein Wisch über die Schwelle macht den letzten Eintrag ungültig.
+                        if (!cancelled && p.dx < -thrOf()) {
+                            const u = undoLast(p.cls);
+                            if (u) {
+                                hap('undo');
+                                toast('Ungültig: Klasse ' + p.cls + ' (' + fmtTime(u.t) + ')');
+                            } else {
+                                hap('none');
+                                toast('Kein Eintrag zum Rückgängigmachen (' + p.cls + ')');
+                            }
+                            renderCount(p.cls);
+                            save();
+                        }
+                    }
+                    b.style.transform = '';
+                };
+                b.addEventListener('pointerup', ev => end(ev, false));
+                b.addEventListener('pointercancel', ev => end(ev, true));
+                b.addEventListener('lostpointercapture', ev => end(ev, true));
+            });
+
+            function arm(p) {
+                if (p.done || p.armed) return;
+                p.armed = true;
+                removeEntry(p.entry); // Hold zählt nicht als Klick: Zähler springt zurück
+                renderCount(p.cls);
+                p.b.classList.remove('down');
+                p.b.classList.add('armed');
+                p.b.style.transform = 'scale(.978)';
+                p.hint.textContent = '← Wischen: letzten Eintrag ungültig';
+                save();
+                hap('arm');
+            }
+
+            /* ---------- Protokoll ---------- */
+            const ov = document.getElementById('ov');
+
+            function openLog() {
+                const list = document.getElementById('list');
+                const asc = chrono();
+                const nr = new Map();
+                asc.forEach((e, k) => nr.set(e, k + 1));
+                const desc = asc.slice().reverse();
+                const undone = st.entries.filter(e => e.u).length;
+                document.getElementById('sum').innerHTML =
+                    CLASSES.map(c => '<span style="background:' + c.c + '">' + c.id + ': ' + counts[c.id] + '</span>').join('') +
+                    '<span>Σ ' + total() + '</span>' + (undone ? '<span>↩ ' + undone + '</span>' : '');
+                if (!desc.length) list.innerHTML = '<div class="empty">Noch keine Einträge</div>';
+                else {
+                    const out = new Array(desc.length);
+                    for (let k = 0; k < desc.length; k++) {
+                        const e = desc[k];
+                        out[k] = '<div class="row' + (e.u ? ' undone' : '') + '"><span class="nr">#' + nr.get(e) + '</span><span class="tm">' +
+                            fmtTime(e.t) + '</span><span class="chip" style="background:' + COLOR[e.c] + '">' + e.c + '</span><span class="stt">' +
+                            (e.u ? 'Rückgängig gemacht ' + fmtTime(e.u) : '') + '</span></div>';
+                    }
+                    list.innerHTML = out.join('');
+                }
+                list.scrollTop = 0;
+                ov.classList.add('open');
+                ov.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeLog() {
+                ov.classList.remove('open');
+                ov.setAttribute('aria-hidden', 'true');
+                resetClear();
+            }
+
+            document.getElementById('openBtn').addEventListener('click', openLog);
+            document.getElementById('closeBtn').addEventListener('click', closeLog);
+
+            const clearBtn = document.getElementById('ovClear');
+            let clearT = 0;
+
+            function resetClear() {
+                clearTimeout(clearT);
+                clearBtn.classList.remove('confirm');
+                clearBtn.textContent = 'Alles löschen';
+            }
+            clearBtn.addEventListener('click', () => {
+                if (!clearBtn.classList.contains('confirm')) {
+                    clearBtn.classList.add('confirm');
+                    clearBtn.textContent = 'Nochmal tippen: wirklich löschen';
+                    clearT = setTimeout(resetClear, 3500);
+                    return;
+                }
+                try {
+                    localStorage.setItem(KEY + '_geloescht_' + Date.now(), JSON.stringify(st));
+                } catch (e) {}
+                st = {
+                    v: 1,
+                    seq: 0,
+                    entries: []
+                };
+                recount();
+                IDS.forEach(renderCount);
+                save();
+                flush();
+                resetClear();
+                openLog();
+                toast('Protokoll gelöscht');
+            });
+
+            /* ---------- Excel-Export (eigener .xlsx-Writer, ohne Bibliotheken) ---------- */
+            const enc = new TextEncoder();
+            const CRC = (() => {
+                const t = new Uint32Array(256);
+                for (let n = 0; n < 256; n++) {
+                    let c = n;
+                    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+                    t[n] = c >>> 0;
+                }
+                return t;
+            })();
+
+            function crc32(u8) {
+                let c = 0xFFFFFFFF;
+                for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8);
+                return (c ^ 0xFFFFFFFF) >>> 0;
+            }
+
+            function zip(files) {
+                const d = new Date();
+                const dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF;
+                const dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+                const parts = [],
+                    central = [];
+                let off = 0;
+                for (const f of files) {
+                    const name = enc.encode(f.name),
+                        data = f.data,
+                        crc = crc32(data);
+                    const lh = new DataView(new ArrayBuffer(30));
+                    lh.setUint32(0, 0x04034b50, true);
+                    lh.setUint16(4, 20, true);
+                    lh.setUint16(6, 0x0800, true);
+                    lh.setUint16(8, 0, true);
+                    lh.setUint16(10, dt, true);
+                    lh.setUint16(12, dd, true);
+                    lh.setUint32(14, crc, true);
+                    lh.setUint32(18, data.length, true);
+                    lh.setUint32(22, data.length, true);
+                    lh.setUint16(26, name.length, true);
+                    lh.setUint16(28, 0, true);
+                    parts.push(new Uint8Array(lh.buffer), name, data);
+                    const ch = new DataView(new ArrayBuffer(46));
+                    ch.setUint32(0, 0x02014b50, true);
+                    ch.setUint16(4, 20, true);
+                    ch.setUint16(6, 20, true);
+                    ch.setUint16(8, 0x0800, true);
+                    ch.setUint16(10, 0, true);
+                    ch.setUint16(12, dt, true);
+                    ch.setUint16(14, dd, true);
+                    ch.setUint32(16, crc, true);
+                    ch.setUint32(20, data.length, true);
+                    ch.setUint32(24, data.length, true);
+                    ch.setUint16(28, name.length, true);
+                    ch.setUint32(42, off, true);
+                    central.push(new Uint8Array(ch.buffer), name);
+                    off += 30 + name.length + data.length;
+                }
+                let csize = 0;
+                for (const c of central) csize += c.length;
+                const end = new DataView(new ArrayBuffer(22));
+                end.setUint32(0, 0x06054b50, true);
+                end.setUint16(8, files.length, true);
+                end.setUint16(10, files.length, true);
+                end.setUint32(12, csize, true);
+                end.setUint32(16, off, true);
+                return new Blob([...parts, ...central, new Uint8Array(end.buffer)], {
+                    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                });
+            }
+
+            const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const colL = i => String.fromCharCode(65 + i);
+
+            function sheetXml(rows, widths) {
+                let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+                    '<cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>';
+                rows.forEach((row, r) => {
+                    x += '<row r="' + (r + 1) + '">';
+                    row.forEach((cell, c) => {
+                        if (cell === null || cell === undefined) return;
+                        const v = (typeof cell === 'object') ? cell.v : cell;
+                        const s = (typeof cell === 'object' && cell.s) ? ' s="1"' : '';
+                        const ref = colL(c) + (r + 1);
+                        x += typeof v === 'number' ?
+                            '<c r="' + ref + '"' + s + '><v>' + v + '</v></c>' :
+                            '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+                    });
+                    x += '</row>';
+                });
+                return x + '</sheetData></worksheet>';
+            }
+
+            function buildXlsx() {
+                const H = v => ({
+                    v,
+                    s: 1
+                });
+                const asc = chrono();
+                const log = [
+                    [H('Nr'), H('Datum'), H('Uhrzeit'), H('Klasse'), H('Status'), H('Rückgängig um')]
+                ];
+                asc.forEach((e, k) => log.push([k + 1, fmtDate(e.t), fmtTime(e.t), e.c, e.u ? 'Rückgängig gemacht' : 'Gültig', e.u ? fmtTime(e.u) : '']));
+                const sum = [
+                    [H('Klasse'), H('Gültig'), H('Rückgängig gemacht'), H('Einträge gesamt')]
+                ];
+                let tv = 0,
+                    tu = 0;
+                for (const c of CLASSES) {
+                    const v = asc.filter(e => e.c === c.id && !e.u).length,
+                        u = asc.filter(e => e.c === c.id && e.u).length;
+                    tv += v;
+                    tu += u;
+                    sum.push([c.id, v, u, v + u]);
+                }
+                sum.push([H('Gesamt'), {
+                    v: tv,
+                    s: 1
+                }, {
+                    v: tu,
+                    s: 1
+                }, {
+                    v: tv + tu,
+                    s: 1
+                }]);
+                sum.push([]);
+                sum.push(['Export', fmtDate(Date.now()) + ' ' + fmtTime(Date.now())]);
+
+                const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+                const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+                const hdr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+                const files = [{
+                        name: '[Content_Types].xml',
+                        xml: hdr + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'
+                    },
+                    {
+                        name: '_rels/.rels',
+                        xml: hdr + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'
+                    },
+                    {
+                        name: 'xl/workbook.xml',
+                        xml: hdr + '<workbook ' + NS + ' xmlns:r="' + REL + '"><sheets><sheet name="Protokoll" sheetId="1" r:id="rId1"/><sheet name="Zusammenfassung" sheetId="2" r:id="rId2"/></sheets></workbook>'
+                    },
+                    {
+                        name: 'xl/_rels/workbook.xml.rels',
+                        xml: hdr + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + REL + '/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="' + REL + '/styles" Target="styles.xml"/></Relationships>'
+                    },
+                    {
+                        name: 'xl/styles.xml',
+                        xml: hdr + '<styleSheet ' + NS + '><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE5F5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+                    },
+                    {
+                        name: 'xl/worksheets/sheet1.xml',
+                        xml: sheetXml(log, [7, 13, 11, 9, 20, 15])
+                    },
+                    {
+                        name: 'xl/worksheets/sheet2.xml',
+                        xml: sheetXml(sum, [14, 10, 20, 17])
+                    }
+                ].map(f => ({
+                    name: f.name,
+                    data: enc.encode(f.xml)
+                }));
+                return zip(files);
+            }
+
+            let exporting = false;
+            async function exportXlsx() {
+                if (exporting) return;
+                exporting = true;
+                try {
+                    flush();
+                    const d = new Date();
+                    const name = 'Schultor_Protokoll_' + d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + '.xlsx';
+                    const blob = buildXlsx();
+                    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                    if (ios && navigator.canShare && navigator.share) {
+                        try {
+                            const file = new File([blob], name, {
+                                type: blob.type
+                            });
+                            if (navigator.canShare({
+                                    files: [file]
+                                })) {
+                                await navigator.share({
+                                    files: [file],
+                                    title: name
+                                });
+                                toast('Excel-Datei bereit');
+                                return;
+                            }
+                        } catch (e) {
+                            if (e && e.name === 'AbortError') return;
+                        }
+                    }
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = name;
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => {
+                        a.remove();
+                        URL.revokeObjectURL(url);
+                    }, 15000);
+                    toast('Excel erstellt: ' + name);
+                } catch (e) {
+                    toast('Export fehlgeschlagen: ' + (e && e.message ? e.message : e));
+                } finally {
+                    exporting = false;
+                }
+            }
+            document.getElementById('saveBtn').addEventListener('click', exportXlsx);
+            document.getElementById('ovSave').addEventListener('click', exportXlsx);
+
+            /* ---------- Bildschirm wach halten, Scroll/Zoom verhindern ---------- */
+            let wl = null;
+            async function wake() {
+                try {
+                    if (!wl && navigator.wakeLock) {
+                        wl = await navigator.wakeLock.request('screen');
+                        wl.addEventListener('release', () => {
+                            wl = null;
+                        });
+                    }
+                } catch (e) {}
+            }
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) flush();
+                else wake();
+            });
+            window.addEventListener('pagehide', flush);
+            document.addEventListener('touchmove', e => {
+                if (!e.target.closest('#list')) e.preventDefault();
+            }, {
+                passive: false
+            });
+            ['contextmenu', 'gesturestart', 'dblclick'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
             try {
-              btn.setPointerCapture(e.pointerId);
-            } catch (_) {}
+                navigator.storage && navigator.storage.persist && navigator.storage.persist();
+            } catch (e) {}
 
-            btn.classList.add('is-pressing');
-            // Reflow für sauberen Start der 500ms Fortschritts-Animation
-            void btn.offsetWidth;
-            btn.classList.add('is-holding');
-
-            holdTimer = setTimeout(() => {
-              isUndoReady = true;
-              btn.classList.add('undo-ready');
-              triggerHaptic(25); // Spürbares Signal: Undo-Swipe ist jetzt scharfgeschaltet
-            }, HOLD_DURATION_MS);
-          });
-
-          btn.addEventListener('pointermove', (e) => {
-            if (e.pointerId !== activePointerId || gestureCompleted) return;
-
-            const deltaX = e.clientX - startX;
-
-            // Sobald 500ms erreicht sind, folgt der Button visuell leicht dem Swipe nach links
-            if (isUndoReady && deltaX < 0) {
-              const clampedShift = Math.max(deltaX * 0.35, -32);
-              btn.style.transform = `translateX(${clampedShift}px) scale(0.985)`;
-
-              if (deltaX <= -SWIPE_LEFT_THRESHOLD) {
-                gestureCompleted = true;
-                resetGestureVisuals();
-                undoLastForGrade(grade, btn);
-              }
-            }
-          });
-
-          function handlePointerEnd(e) {
-            if (e.pointerId !== activePointerId) return;
-
-            const wasUndoReady = isUndoReady;
-            const alreadyDone = gestureCompleted;
-
-            activePointerId = null;
-            resetGestureVisuals();
-
-            if (alreadyDone) {
-              return;
-            }
-
-            // Wenn unter 500ms losgelassen (und nicht abgebrochen) -> normaler Klick zählen
-            if (!wasUndoReady && e.type === 'pointerup') {
-              recordCount(grade, btn);
-            } else if (wasUndoReady && e.type === 'pointerup') {
-              // Wurde >= 500ms gehalten, aber nicht nach links gewischt -> Abbruch ohne Doppelzählung
-              showToast('Abgebrochen (für Undo nach links wischen)', 'info');
-            }
-          }
-
-          btn.addEventListener('pointerup', handlePointerEnd);
-          btn.addEventListener('pointercancel', handlePointerEnd);
-
-          // Kontextmenü bei langem Drücken auf Touchscreens unterbinden
-          btn.addEventListener('contextmenu', (e) => e.preventDefault());
-        });
-      }
-
-      /**
-       * ==========================================================================
-       * PROTOKOLL-MODAL LOGIK
-       * ==========================================================================
-       */
-      function renderLogModal() {
-        const counts = getActiveCounts();
-        const totalActive = counts['12'] + counts['11'] + counts['9-10'] + counts['5-8'];
-
-        document.getElementById('summary-total').textContent = totalActive;
-        document.getElementById('summary-12').textContent = counts['12'];
-        document.getElementById('summary-11').textContent = counts['11'];
-        document.getElementById('summary-9-10').textContent = counts['9-10'];
-        document.getElementById('summary-5-8').textContent = counts['5-8'];
-
-        // Reset-Bestätigungsbox immer im Ausgangszustand halten
-        document.getElementById('btn-reset-step1').classList.remove('hidden');
-        document.getElementById('reset-confirm-box').classList.add('hidden');
-
-        logTableBody.innerHTML = '';
-
-        if (entries.length === 0) {
-          emptyLogState.classList.remove('hidden');
-          logTable.classList.add('hidden');
-          return;
-        }
-
-        emptyLogState.classList.add('hidden');
-        logTable.classList.remove('hidden');
-
-        // Neueste Einträge oben anzeigen für schnelle Kontrolle
-        const fragment = document.createDocumentFragment();
-        const badgeStyles = {
-          '12': 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-          '11': 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-          '9-10': 'bg-orange-500/20 text-orange-300 border-orange-500/40',
-          '5-8': 'bg-purple-500/20 text-purple-300 border-purple-500/40'
-        };
-
-        for (let i = entries.length - 1; i >= 0; i--) {
-          const item = entries[i];
-          const isUndone = item.status === 'undone';
-          const tr = document.createElement('tr');
-          tr.className = isUndone
-            ? 'bg-rose-950/15 text-slate-400'
-            : 'hover:bg-slate-800/40 text-slate-200';
-
-          const badgeClass = badgeStyles[item.grade] || 'bg-slate-700 text-slate-200 border-slate-600';
-
-          tr.innerHTML = `
-            <td class="py-2.5 px-3 font-mono text-xs text-slate-500">${i + 1}</td>
-            <td class="py-2.5 px-3 font-mono text-xs sm:text-sm ${isUndone ? 'line-through opacity-70' : ''}">
-              ${item.fullTimestamp || `${item.displayDate}, ${item.displayTime}`}
-            </td>
-            <td class="py-2.5 px-3">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-extrabold border ${badgeClass} ${isUndone ? 'opacity-60' : ''}">
-                Klasse ${item.grade}
-              </span>
-            </td>
-            <td class="py-2.5 px-3 text-xs sm:text-sm">
-              ${
-                isUndone
-                  ? `<span class="inline-flex items-center gap-1.5 font-bold text-rose-400">
-                       rückgängig gemacht worden
-                       ${item.undoneAt ? `<span class="text-[11px] font-normal text-slate-500">(${item.undoneAt.split(', ')[1] || item.undoneAt})</span>` : ''}
-                     </span>`
-                  : `<span class="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
-                       Gezählt
-                     </span>`
-              }
-            </td>
-          `;
-          fragment.appendChild(tr);
-        }
-
-        logTableBody.appendChild(fragment);
-      }
-
-      function openModal() {
-        renderLogModal();
-        logModal.classList.remove('hidden');
-      }
-
-      function closeModal() {
-        logModal.classList.add('hidden');
-      }
-
-      /**
-       * ==========================================================================
-       * EXCEL-EXPORT (.XLSX MIT SHEETJS + OFFLINE-FALLBACK)
-       * ==========================================================================
-       */
-      function exportToExcel() {
-        const now = new Date();
-        const pad2 = (n) => String(n).padStart(2, '0');
-        const fileStamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}_${pad2(now.getHours())}-${pad2(now.getMinutes())}`;
-        const counts = getActiveCounts();
-        const totalActive = counts['12'] + counts['11'] + counts['9-10'] + counts['5-8'];
-        const totalUndone = entries.filter((e) => e.status === 'undone').length;
-
-        // Tabellenblatt 1: Chronologisches Einzelprotokoll
-        const protocolRows = entries.map((item, idx) => ({
-          'Nr.': idx + 1,
-          'Datum': item.displayDate,
-          'Uhrzeit': item.displayTime,
-          'Zeitstempel (ISO)': item.timestampISO,
-          'Klassenstufe': item.grade,
-          'Status': item.status === 'undone' ? 'rückgängig gemacht worden' : 'Gezählt',
-          'Rückgängig gemacht um': item.undoneAt || ''
-        }));
-
-        if (protocolRows.length === 0) {
-          protocolRows.push({
-            'Nr.': '',
-            'Datum': '',
-            'Uhrzeit': '',
-            'Zeitstempel (ISO)': '',
-            'Klassenstufe': '',
-            'Status': 'Keine Einträge vorhanden',
-            'Rückgängig gemacht um': ''
-          });
-        }
-
-        // Tabellenblatt 2: Zusammenfassung
-        const summaryRows = [
-          { 'Kategorie': 'Klassenstufe 12 (Aktiv)', 'Anzahl': counts['12'] },
-          { 'Kategorie': 'Klassenstufe 11 (Aktiv)', 'Anzahl': counts['11'] },
-          { 'Kategorie': 'Klassenstufen 9-10 (Aktiv)', 'Anzahl': counts['9-10'] },
-          { 'Kategorie': 'Klassenstufen 5-8 (Aktiv)', 'Anzahl': counts['5-8'] },
-          { 'Kategorie': 'GESAMT (Aktive Schüler)', 'Anzahl': totalActive },
-          { 'Kategorie': 'Rückgängig gemachte Einträge', 'Anzahl': totalUndone },
-          { 'Kategorie': 'Exportzeitpunkt', 'Anzahl': formatTimestampParts(now).fullStr }
-        ];
-
-        // Prüfen, ob SheetJS (XLSX) geladen ist
-        if (typeof window.XLSX !== 'undefined') {
-          try {
-            const wb = window.XLSX.utils.book_new();
-
-            const wsProtocol = window.XLSX.utils.json_to_sheet(protocolRows);
-            wsProtocol['!cols'] = [
-              { wch: 6 },
-              { wch: 13 },
-              { wch: 15 },
-              { wch: 26 },
-              { wch: 14 },
-              { wch: 28 },
-              { wch: 24 }
-            ];
-
-            const wsSummary = window.XLSX.utils.json_to_sheet(summaryRows);
-            wsSummary['!cols'] = [
-              { wch: 30 },
-              { wch: 24 }
-            ];
-
-            window.XLSX.utils.book_append_sheet(wb, wsProtocol, 'Zählprotokoll');
-            window.XLSX.utils.book_append_sheet(wb, wsSummary, 'Zusammenfassung');
-
-            window.XLSX.writeFile(wb, `Schultor_Zaehlung_${fileStamp}.xlsx`);
-            triggerHaptic(20);
-            showToast('Excel-Datei (.xlsx) wurde gespeichert!', 'success');
-            return;
-          } catch (err) {
-            console.error('Fehler beim XLSX-Export, nutze Fallback:', err);
-          }
-        }
-
-        // Offline-Fallback: CSV-Export mit UTF-8 BOM für nahtloses Öffnen in Excel
-        const headers = ['Nr.', 'Datum', 'Uhrzeit', 'Zeitstempel (ISO)', 'Klassenstufe', 'Status', 'Rückgängig gemacht um'];
-        const csvLines = [
-          headers.join(';'),
-          ...protocolRows.map((row) =>
-            headers.map((h) => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(';')
-          )
-        ];
-        const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `Schultor_Zaehlung_${fileStamp}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        showToast('Tabelle als Excel-CSV gespeichert!', 'success');
-      }
-
-      /**
-       * ==========================================================================
-       * EVENT-LISTENER & INITIALISIERUNG
-       * ==========================================================================
-       */
-      function init() {
-        loadState();
-        renderCounts();
-        setupCounterButtons();
-
-        // Modal öffnen / schließen
-        document.getElementById('btn-open-log').addEventListener('click', openModal);
-        document.getElementById('btn-close-modal').addEventListener('click', closeModal);
-        document.getElementById('btn-modal-done').addEventListener('click', closeModal);
-
-        // Klick außerhalb des Modal-Inhalts schließt das Modal
-        logModal.addEventListener('click', (e) => {
-          if (e.target === logModal) closeModal();
-        });
-
-        // Escape-Taste schließt Modal
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && !logModal.classList.contains('hidden')) {
-            closeModal();
-          }
-        });
-
-        // Excel Export Buttons
-        document.getElementById('btn-save-excel').addEventListener('click', exportToExcel);
-        document.getElementById('btn-modal-export').addEventListener('click', exportToExcel);
-
-        // Geschützter Reset (zweistufig ohne confirm())
-        const btnResetStep1 = document.getElementById('btn-reset-step1');
-        const resetConfirmBox = document.getElementById('reset-confirm-box');
-        const btnResetConfirm = document.getElementById('btn-reset-confirm');
-        const btnResetCancel = document.getElementById('btn-reset-cancel');
-
-        btnResetStep1.addEventListener('click', () => {
-          btnResetStep1.classList.add('hidden');
-          resetConfirmBox.classList.remove('hidden');
-        });
-
-        btnResetCancel.addEventListener('click', () => {
-          resetConfirmBox.classList.add('hidden');
-          btnResetStep1.classList.remove('hidden');
-        });
-
-        btnResetConfirm.addEventListener('click', () => {
-          entries = [];
-          saveState();
-          renderCounts();
-          renderLogModal();
-          triggerHaptic([30, 40, 30]);
-          showToast('Alle Zähler und das Protokoll wurden zurückgesetzt.', 'info');
-        });
-
-        // Verhindert Pull-to-Refresh / Scrollen auf der Hauptoberfläche
-        document.addEventListener(
-          'touchmove',
-          (e) => {
-            if (logModal.classList.contains('hidden')) {
-              e.preventDefault();
-            }
-          },
-          { passive: false }
-        );
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
-    })();
-  </script>
+            /* ---------- Start ---------- */
+            load();
+            recount();
+            IDS.forEach(renderCount);
+        })();
+    </script>
 </body>
+
 </html>
-```
